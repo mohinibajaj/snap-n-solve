@@ -15,7 +15,31 @@ footer a{display:grid;place-items:center;width:39px;height:39px;border:2px solid
 footer a+a{background:#ff8068}
 footer a:hover,footer a:focus-visible{transform:translateY(-3px) rotate(6deg)}
 @media(max-width:380px){footer{gap:6px}footer strong{font-size:19px}footer small{font-size:11px}}
-@media(max-width:295px){footer{flex-wrap:wrap}}@media(max-width:730px){h1{font-size:min(16vw,89px)}} .split-p{background:linear-gradient(90deg,#000 50%,#ff6247 50%);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:0;font-weight:1000}@media(forced-colors:active){.split-p{color:CanvasText}}</style><div id="loading" style="display:none" popover="manual" role="status" aria-label="Loading"></div>
+@media(max-width:295px){footer{flex-wrap:wrap}}@media(max-width:730px){h1{font-size:min(16vw,89px)}} .split-p{background:linear-gradient(90deg,#000 50%,#ff6247 50%);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:0;font-weight:1000}@media(forced-colors:active){.split-p{color:CanvasText}}
+body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,main{width:100%;margin:0 auto}
+header{padding-block:clamp(8px,2vh,22px)}
+main{min-height:0;padding-block:12px 18px;overflow:auto;align-items:safe center}
+footer{padding:6px 6px max(11px,env(safe-area-inset-bottom))}
+.art{max-width:min(46%,58dvh)}
+.board{width:min(55%,calc(100dvh - 185px))}
+#bulb{display:flex;gap:8px;align-items:center;justify-content:center;font-size:16px;padding:10px}
+#bulb:disabled{cursor:default;color:#596371;background:#f2efea;box-shadow:none;transform:none}
+#list{max-height:12vh;overflow:auto}
+@media(max-height:800px),(max-width:730px){
+.panel{padding:15px;gap:10px}.panel button,.panel select{padding:10px}.panel p{margin:0;font-size:14px}.panel h2{font-size:34px}
+}
+@media(max-width:730px){
+header{padding-block:7px}main{gap:16px;justify-content:safe center;padding:6px 5% 12px}
+main>*{flex-shrink:0}.art{max-width:min(56%,28dvh);margin:6px auto}
+.panel+.art{display:none}.panel:has(#gallery)+.art{display:block;max-width:min(45%,23dvh)}
+.board{width:min(100%,max(165px,calc(100dvh - 419px)))}
+.board+.panel{gap:6px;padding:11px 14px;font-size:15px}
+.board+.panel h2{font-size:28px}.board+.panel p{font-size:13px}
+.stack{gap:10px}section p{margin:10px auto}section button{padding:11px}
+}
+@media(max-height:680px){header{padding-block:4px}footer{padding-block:3px 7px}.art{max-width:21dvh}.panel:has(#gallery)+.art{max-width:17dvh}.panel{gap:7px;padding:10px}.board+.panel{gap:5px}.panel h2{font-size:27px}}
+</style><div id="loading" style="display:none" popover="manual" role="status" aria-label="Loading"></div>
 <header><button class="plain logo" onclick="leave()"><svg width="42" height="39" viewBox="0 0 44 40"><g transform="rotate(-9 22 20)" stroke="#19263c" stroke-width="2.6"><path fill="#ff684e" d="M3 14Q3 9 8 9H13L16 4H28L31 9H36Q41 9 41 14V31Q41 36 36 36H8Q3 36 3 31Z"/><circle fill="#fff9ed" cx="22" cy="22" r="9"/><circle cx="22" cy="22" r="4"/><path d="M33 14h4"/></g></svg><span>sna<span class="split-p">P</span>uzzle</span></button><button class="small" onclick="help.showModal()">ⓘ &nbsp; How to play</button></header>
 <main id="app"></main><footer>
 <small>Designed by</small>
@@ -174,28 +198,34 @@ function start(){size=+$('size').value;let image=source
  call('start',{pic:image,n:size,mode})}
 function draw(){let el=$('board');if(el&&phase==='play'){let key=s.a+'-'+selected;if(el.dataset.key!==key){delete el.dataset.hint;el.dataset.key=key;el.innerHTML=pieces(s.n,s.a,pic)}}}
 function hit(e){let rect=$('board').getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*s.n/rect.width),y=Math.floor((e.clientY-rect.top)*s.n/rect.height);return x>=0&&y>=0&&x<s.n&&y<s.n?y*s.n+x:-1}
-let hintTick=0,hintBoard=''
+let hintTick=-10000,hintBoard=''
+function requestHint(){
+ if(!solo||phase!=='play'||$('bulb').disabled)return
+ hintTick=Date.now()+offset-s.start
+ hintBoard=s.a.join()
+ soloHint(hintTick)
+}
 function soloHint(ms){
  if(!solo||phase!=='play')return
- let tick=Math.floor(ms/10000)
- if(tick>hintTick){hintTick=tick;hintBoard=s.a.join()}
+ let elapsed=ms-hintTick,remaining=Math.max(0,Math.ceil((10000-elapsed)/1000))
+ $('bulb').disabled=remaining>0
+ $('bulbLabel').textContent=remaining?'Hint in '+remaining+'s':'Show hint'
  let i=s.a.findIndex((v,k)=>v!==k),j=s.a.indexOf(i)
- let last=s.a.length-s.players[0].score===2
- let show=last||tick>0&&tick===hintTick&&ms%10000<3000&&hintBoard===s.a.join()&&i>=0&&j>=0
+ let show=elapsed<3000&&hintBoard===s.a.join()&&i>=0&&j>=0
  let board=$('board'),key=show?i+'-'+j:'off'
  if(board.dataset.hint===key)return
  board.dataset.hint=key
  board.querySelectorAll('[data-k]').forEach(el=>el.classList.toggle('suggested',show&&[i,j].includes(+el.dataset.k)))
- $('hint').textContent=last?'One swap left! Swap the two highlighted pieces.':show?'Hint — swap the two highlighted pieces.':'Drag or tap two pieces to swap them. Hints appear every 10 seconds.'
+ $('hint').textContent=show?'Hint — swap the two highlighted pieces.':'Drag or tap two pieces to swap them.'
 }
 function render(){
  if(!s.players)return
  let ms=Date.now()+offset-s.start,next=!s.start?'room':s.win?'win':ms<0?'peek':'play'
  if(next!==phase){
- if($('cam').open)stopCam();phase=next;hintTick=0;hintBoard="";selected=down=-1
+ if($('cam').open)stopCam();phase=next;hintTick=-10000;hintBoard="";selected=down=-1
  if(next==='room'){if(s.round&&s.host){modes(true);return}lobby()}
  else{
- app.innerHTML='<div class="board" id="board"></div><div class="panel"><div class="muted">ROUND '+s.round+' · '+(solo?'SOLO':code)+'</div><h2 id="title"></h2><strong id="clock"></strong><p id="hint"></p><div id="list"></div>'+(s.host?'<button class="yellow" id="next">'+(s.win?'Next round →':'End round')+'</button>':'')+'<button class="plain" onclick="leave()">Exit game</button></div>'
+ app.innerHTML='<div class="board" id="board"></div><div class="panel"><div class="muted">ROUND '+s.round+' · '+(solo?'SOLO':code)+'</div><h2 id="title"></h2><strong id="clock"></strong><p id="hint"></p><div id="list"></div>'+(solo&&next==='play'?'<button id="bulb" onclick="requestHint()"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="#ffda53"><path d="M9 16C9 13 5 13 5 8a7 7 0 0 1 14 0c0 5-4 5-4 8ZM9 19h6m-5 3h4"/></svg><span id="bulbLabel">Show hint</span></button>':'')+(s.host?'<button class="yellow" id="next">'+(s.win?'Next round →':'End round')+'</button>':'')+'</div>'
  if(s.host)$('next').onclick=()=>{if(s.win||confirm('End this round?'))call('next')}
  $('title').textContent=s.win?solo?'Puzzle solved!':s.win.name+' wins!':next==='peek'?s.mode==='Blind'?'Get ready':'Memorise it!':s.mode
  $('hint').hidden=solo&&!!s.win
