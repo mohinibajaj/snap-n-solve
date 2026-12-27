@@ -1,0 +1,204 @@
+<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Snap & Solve</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19263c;background:#fff9ec radial-gradient(#dcd5c68c 1px,transparent 1px) 0 0/21px 21px;font:600 17px Arial,sans-serif}header,main,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}header{max-width:1240px;padding:28px 5%;margin:auto}button,input,select{font:inherit;color:inherit;border:2.5px solid #19263c;border-radius:15px;background:#fffef8;padding:15px;max-width:100%;min-width:0}button{cursor:pointer;font-weight:800;box-shadow:0 4px #19263c;transition:.12s}button:hover{transform:translateY(-2px)}button:active{transform:translateY(3px);box-shadow:none}.plain{border:none;background:none;box-shadow:none;padding:6px}.logo{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.3px}.small{font-size:15px;padding:10px 16px;border-radius:30px;box-shadow:0 2px}.primary{background:#ff684e}.yellow{background:#ffda53}main{max-width:1160px;margin:auto;min-height:calc(100svh - 135px);padding:34px 5% 75px}section{width:44%}h1,h2{font:1000 clamp(78px,8.6vw,123px)/.9 Arial;letter-spacing:-.085em;margin:0;-webkit-text-stroke:2px}h1 span{color:#ff6247}h2{font-size:46px;letter-spacing:-.06em;-webkit-text-stroke:1px}p{line-height:1.48;color:#505868;font-weight:500;font-size:19px;max-width:385px;margin:24px 0}.stack{display:grid;gap:15px;max-width:370px}.stack button{display:flex;align-items:center;justify-content:center;gap:10px}.art{width:46%;position:relative;transform:rotate(6deg);margin-right:2%}.print{padding:3% 3% 10%;background:white;border:3px solid;border-radius:10px;box-shadow:6px 8px #19263c}.tape{position:absolute;top:-4%;left:28%;width:41%;height:10%;background:#ffdc66e8;transform:rotate(-12deg);clip-path:polygon(0 0,100% 0,98% 20%,100% 40%,98% 60%,100% 80%,98% 100%,0 100%,2% 75%,0 55%,2% 27%)}svg{display:block;overflow:visible}.star{position:absolute;left:-16%;top:12%;width:14%}.burst{position:absolute;right:4%;bottom:1%;font:900 28px Arial;transform:rotate(-12deg)}.board{width:min(56%,68vh);touch-action:none;user-select:none;cursor:grab;border:3px solid;border-radius:6px;box-shadow:5px 6px;background:#fff}.panel,dialog{background:#fffdf5;padding:26px;border:3px solid #19263c;border-radius:22px;box-shadow:5px 6px #19263c;color:inherit}.panel{width:39%;display:grid;gap:16px}.panel p,dialog p{font-size:16px;margin:6px 0}dialog{width:min(400px,90%)}dialog::backdrop{background:#14243880}input,select{width:100%}label{font-size:14px;display:grid;gap:6px}.score{border-bottom:1px solid #ddd;padding:8px 0}.muted{font-size:14px;color:#555e70}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#19263c;color:white;border-radius:14px;padding:14px;z-index:10}#toast:empty{display:none}
+@media(max-width:730px){header{padding:16px 4%}.logo{font-size:19px}.small{font-size:13px;padding:9px}main{flex-direction:column;justify-content:center;padding:15px 6% 46px;gap:32px}section,.panel,.board{width:100%;max-width:460px}section{text-align:center}h1{font-size:clamp(46px,12vw,75px)}h1 br{display:none}p{font-size:16px;margin:15px auto}.art{width:62%;max-width:285px;order:-1;margin:12px auto 0}.stack{margin:auto}.burst{font-size:18px}.panel{padding:18px;gap:12px}h2{font-size:35px}.board+.panel{gap:9px}}
+.board .suggested>g:last-child>path:last-child{stroke:#01ffce;stroke-width:7;fill:#00ffcb42;filter:drop-shadow(0 0 2px #102447)}
+#loading{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#fff9ecd9;z-index:99999;padding:0;place-items:center}
+#loading:popover-open{display:grid}
+#loading:after{content:"";width:46px;height:46px;border:7px solid #19263c;border-top-color:#ff684e;border-right-color:#ffda53;border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style><div id="loading" style="display:none" popover="manual" role="status" aria-label="Loading"></div>
+<header><button class="plain logo" onclick="leave()"><svg width="42" height="39" viewBox="0 0 44 40"><g transform="rotate(-9 22 20)" stroke="#19263c" stroke-width="2.6"><path fill="#ff684e" d="M3 14Q3 9 8 9H13L16 4H28L31 9H36Q41 9 41 14V31Q41 36 36 36H8Q3 36 3 31Z"/><circle fill="#fff9ed" cx="22" cy="22" r="9"/><circle cx="22" cy="22" r="4"/><path d="M33 14h4"/></g></svg>Snap & Solve</button><button class="small" onclick="help.showModal()">ⓘ &nbsp; How to play</button></header>
+<main id="app"></main><div id="toast"></div>
+<dialog id="help"><div class="stack"><h2>How to play</h2><p>1. Play solo or create a room. Share the code with friends who have site access.</p><p>2. Take a photo or use the lighthouse. In Memory, study it for five seconds. Blind uses a mystery photo without a preview. Together gives everyone one shared board.</p><p>3. Drag one piece onto another or tap two to swap. First to restore the picture wins and earns a point. The camera passes to the next player.</p><button class="yellow" onclick="help.close()">Got it</button></div></dialog>
+<dialog id="form"></dialog>
+<dialog id="cam"><div class="stack"><video id="feed" muted autoplay playsinline style="width:100%;max-height:52vh;background:#19263c"></video><div id="status">Opening camera…</div><button class="primary" id="snap" disabled onclick="capture()">Capture</button><button onclick="openCam(!front)">Switch camera</button><button onclick="stopCam()">Cancel</button></div></dialog>
+<script>
+let front=false,token=0
+function release(){
+ token++
+ let v=$('feed');v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('snap').disabled=true
+}
+function stopCam(){release();$('cam').close()}
+document.getElementById('cam').oncancel=release
+window.addEventListener('pagehide',stopCam)
+async function openCam(side=false){
+ release();front=side;let seq=token,v=$('feed')
+ if(!$('cam').open)$('cam').showModal()
+ $('status').textContent='Opening camera…'
+ try{
+ let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:front?'user':'environment'},width:{ideal:1280}},audio:false})
+ if(seq!==token)return stream.getTracks().forEach(t=>t.stop())
+ v.srcObject=stream;await v.play()
+ if(seq===token){$('snap').disabled=false;$('status').textContent='The centre square will be used.'}
+ }catch(e){if(seq===token){release();$('status').textContent='Camera unavailable. Allow camera access in your browser or open this link directly in Safari or Chrome.'}}
+}
+function capture(){
+ let v=$('feed'),w=Math.min(v.videoWidth,v.videoHeight)
+ if(!w)return
+ let c=document.createElement('canvas');c.width=c.height=800
+ c.getContext('2d').drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-w)/2,w,w,0,0,800,800)
+ source=c.toDataURL('image/jpeg',.82);$('sample').src=source;stopCam()
+}
+let busyUntil=0
+document.addEventListener('click',e=>{
+ if(e.target.closest('button')&&performance.now()<busyUntil){e.preventDefault();e.stopImmediatePropagation();return}
+ if(!e.target.closest('button'))return
+ busyUntil=performance.now()+500
+ setTimeout(()=>{
+ const l=$('loading')
+ if(l.showPopover){l.style.removeProperty('display');l.showPopover()}
+ else{(document.querySelector('dialog[open]')||document.body).append(l);l.style.display='grid'}
+ setTimeout(()=>{if(l.hidePopover)l.hidePopover();else l.style.display='none'},500)
+ })
+},true)
+function restart(){setTimeout(()=>location.reload(),Math.max(0,busyUntil-performance.now()))}
+const credits='<div class="muted">SRK photos · Bollywood Hungama · <a target="_blank" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · Cropped for play · <a target="_blank" href="https://commons.wikimedia.org/wiki/File:Shahrukh.Khan.jpg">ABP Sanman</a> / <a target="_blank" href="https://commons.wikimedia.org/wiki/File:ShahrukhKhan.jpg">Big Star Awards</a></div>'
+let queue=[],lastPhoto=''
+
+const $=s=>document.getElementById(s),id=crypto.randomUUID(),app=$('app'),form=$('form')
+let code='',solo=false,s={},pic='',source='',offset=0,phase='',pending=false,selected=-1,down=-1,tm,mode='Memory',size=3
+function msg(m){$('toast').textContent=m;clearTimeout(tm);tm=setTimeout(()=>$('toast').textContent='',3000)}
+function pieces(n,a,src,hero=false){
+ if(!hero){
+ const w=600/n
+ return '<svg width="100%" viewBox="0 0 600 600"><defs><image id="tilePhoto" width="600" height="600" preserveAspectRatio="xMidYMid slice" href="'+src+'"/></defs>'+a.map((v,k)=>{
+ let x=k%n*w,y=Math.floor(k/n)*w
+ return '<g data-k="'+k+'"><svg overflow="hidden" x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" viewBox="'+v%n*w+' '+Math.floor(v/n)*w+' '+w+' '+w+'"><use href="#tilePhoto"/></svg><g><path d="M'+x+' '+y+'h'+w+'v'+w+'h-'+w+'Z" fill="'+(selected===k?'#ffda5366':'none')+'" stroke="#19263c" stroke-width="3"/><path d="M'+(x+2)+' '+(y+2)+'h'+(w-4)+'v'+(w-4)+'h-'+(w-4)+'Z" fill="none" stroke="'+(selected===k?'#ffda53':'#ffffffaa')+'" stroke-width="'+(selected===k?6:1)+'"/></g></g>'
+ }).join('')+'</svg>'
+ }
+ let w=600/n,edge=(x,y,sign)=>{let u=x*w,v=y*w,h=sign*.24;return 'l'+u*.4+' '+v*.4+' c'+[-v*h,u*h,u*.2-v*h,v*.2+u*h,u*.2,v*.2].join(' ')+' l'+u*.4+' '+v*.4}
+ return '<svg viewBox="0 0 600 600" width="100%"><defs><image id="photo" width="600" height="600" href="'+src+'"/></defs>'+a.map((v,k)=>{
+ let x=k%n,y=Math.floor(k/n),r=(x+y)%2?1:-1,d='M'+x*w+' '+y*w+edge(1,0,y?r:0)+edge(0,1,x<n-1?r:0)+edge(-1,0,y<n-1?-r:0)+edge(0,-1,x?-r:0)+'Z'
+ return '<g data-k="'+k+'"><clipPath id="c'+k+'"><path d="'+d+'"/></clipPath><path d="'+d+'" fill="#fff9ed"/><g '+(hero&&k===6?'transform="translate(-94 44) rotate(-15 100 500)"':'')+'><g clip-path="url(#c'+k+')"><use href="#photo" x="'+(x-v%n)*w+'" y="'+(y-Math.floor(v/n))*w+'"/></g><path d="'+d+'" fill="'+(selected===k?'#ffce5077':'transparent')+'" stroke="'+(selected===k?'#ffdb38':'#19263c')+'" stroke-width="'+(selected===k?9:hero?4:2)+'"/></g></g>'}).join('')+'</svg>'
+}
+function art(){return '<div class="art"><div class="print">'+pieces(3,[0,1,2,3,4,5,6,7,8],'scene.svg',true)+'</div><div class="tape"></div><svg class="star" viewBox="0 0 60 60"><path stroke="#19263c" stroke-width="3" fill="#ffda53" d="M30 0Q34 26 59 30Q34 33 30 60Q26 34 1 30Q26 26 30 0Z"/></svg><div class="burst">☺</div></div>'}
+const icon=d=>'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+app.innerHTML='<section><h1>Snap <span>&</span> <br>Solve<span>.</span></h1><p>Turn a photo into a jigsaw puzzle. Race your friends or play at your own pace.</p><div class="stack"><button class="primary" onclick="setup(2)">'+icon('M7 4L20 12L7 20Z')+'Play solo</button><button class="primary" onclick="setup(0)">'+icon('M12 4v16M4 12h16')+'Create room</button><button onclick="setup(1)">'+icon('M13 4h7v16h-7M2 12h13m-5-5 5 5-5 5')+'Join room</button></div></section>'+art()
+$('help').querySelector('button').insertAdjacentHTML('beforebegin','<details><summary>Photo credits</summary>'+credits+'</details>')
+function modes(inRoom=false){
+ let box=inRoom?app:form
+ box.innerHTML='<div class="stack"><h2>Choose mode</h2></div>'
+ let stack=box.firstChild
+ if(inRoom)stack.style.margin='auto'
+ for(let [key,desc] of [['Memory','Preview the photo for 5 seconds'],['Blind','Mystery photo, no preview'],...solo?[]:[['Together','Solve one shared puzzle']]]){
+ let btn=document.createElement('button')
+ btn.innerHTML='<span>'+key+'<small style="display:block;font-weight:500;margin-top:6px">'+desc+'</small></span>'
+ btn.onclick=()=>{mode=key;if(inRoom){lobby();render()}else if(solo){form.close();localGame('create',{name:'You'})}else details(0)}
+ stack.append(btn)
+ }
+ let cancel=document.createElement('button');cancel.className='plain';cancel.textContent='Cancel';cancel.onclick=()=>inRoom?leave():form.close();stack.append(cancel)
+ if(!inRoom)form.showModal()
+}
+function setup(type){
+ solo=type===2
+ if(type===1)details(type);else modes()
+}
+function details(type){
+ solo=type===2
+ form.innerHTML='<form class="stack"><h2>'+['Create room','Join room','Play solo'][type]+'</h2><label>Your name<input id="nick" maxlength="18" placeholder="Guest"></label>'+(type===1?'<label>Room code<input required id="pin" maxlength="7" minlength="7"></label>':'')+'<button class="primary">Continue →</button><button type="button" class="plain" onclick="this.closest(&quot;dialog&quot;).close()">Cancel</button></form>'
+ form.querySelector('form').onsubmit=e=>{e.preventDefault();form.close();code=type===1?$('pin').value.trim().toUpperCase():crypto.randomUUID().slice(0,7).toUpperCase();call(type===1?'join':'create',{name:$('nick').value.trim()})};if(!form.open)form.showModal()
+}
+function localGame(op,data){
+ if(op==='close')return restart()
+ if(op==='create')s={host:true,round:0,players:[{name:data.name||'Guest',wins:0,host:true}]}
+ if(op==='next'){s.start=null;s.win=null;pic=''}
+ if(op==='start'){
+ const {mode,n}=data
+ pic=data.pic
+ let a=Array.from({length:n*n},(_,k)=>k)
+ do{
+ for(let k=a.length-1;k>0;k--){let j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}
+ }while(a.every((v,k)=>v===k))
+ Object.assign(s,{a,n,mode,moves:0,win:null,start:Date.now()+(mode==='Blind'?1300:6200),round:s.round+1})
+ }
+ if(s.start&&!s.win){
+ const p=s.players[0]
+ if(op==='swap')s.moves++
+ p.score=s.a.filter((v,k)=>v===k).length
+ if(p.score===s.a.length){p.wins++;s.win={name:p.name,time:Date.now()-s.start}}
+ }
+ render()
+}
+async function call(op,data={}){
+ if(solo)return localGame(op,data)
+ if(pending){if(op!=='get')setTimeout(()=>call(op,data),90);return}
+ pending=true
+ try{
+ let res=await fetch('/room',{method:'POST',body:JSON.stringify({op,id,code,round:s.round,...data})}),v=await res.json()
+ if(v.error){queue=[];if(!s.players)code='';else if(/expired|found|again$/.test(v.error)&&op==='get'){location.reload();return}msg(v.error);return}
+ if(v.closed)return restart()
+ offset=v.now-Date.now();if(v.pic)pic=v.pic
+ if(op==='swap')queue.shift()
+ if(v.round!==s.round||v.win||!v.start)queue=[]
+ for(let {i,j} of queue){[v.a[i],v.a[j]]=[v.a[j],v.a[i]]}
+ s=v;render()
+ }catch(e){queue=[];if(s.start)setTimeout(()=>call('get'),1200);msg('Connection interrupted. Try again.');if(!s.players)code=''}finally{pending=false;if(queue.length)setTimeout(flush,0)}
+}
+function flush(){if(!pending&&queue.length)call('swap',queue[0])}
+function leave(){if(solo||!code||confirm(s.host?'Close this room for everyone?':'Leave this game?'))s.host?call('close'):restart()}
+function choose(file){
+ if(!file)return
+ let img=new Image(),url=URL.createObjectURL(file)
+ img.onerror=()=>msg('Try a JPEG or PNG photo')
+ img.onload=()=>{let c=document.createElement('canvas'),w=Math.min(img.width,img.height);c.width=c.height=800;c.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-w)/2,w,w,0,0,800,800);source=c.toDataURL('image/jpeg',.82);$('sample').src=source;URL.revokeObjectURL(url)}
+ img.src=url
+}
+function lobby(){
+ source='scene.svg'
+ const blind=mode==='Blind'
+ const photos=blind?'':'<div class="row"><button onclick="openCam()">Take photo</button><button onclick="gallery.click()">Upload</button></div><input hidden type="file" accept="image/*" id="gallery" onchange="choose(this.files[0])">'+(solo?'':'<p class="muted">Starting shares the image with the room. Close the room to delete it.</p>')+''
+ const options=s.host?'<button class="small" onclick="modes(true)">'+mode+' · Change mode</button><label>Pieces<select id="size"><option value="3">9 pieces</option><option value="4">16 pieces</option><option value="5">25 pieces</option><option value="6">36 pieces</option></select></label>'+photos+'<button class="primary" onclick="start()">Start puzzle →</button>':'<p>Waiting for the host to start…</p>'
+ const preview=blind||!s.host?'<div style="aspect-ratio:1;background:#ffda53;display:grid;place-items:center;font-size:100px">?</div>':'<img id="sample" width="100%" src="scene.svg">'
+ app.innerHTML='<div class="panel"><h2>'+(solo?'Solo puzzle':'Room '+code)+'</h2>'+(!solo?'<button class="small yellow" onclick="navigator.clipboard.writeText(code).then(()=>msg(\'Code copied\')).catch(()=>prompt(\'Room code\',code))">Copy room code</button>':'')+ '<div id="list"></div>'+options+'<button class="plain" onclick="leave()">Exit</button></div><div class="art"><div class="print">'+preview+'</div><div class="tape"></div></div>'
+ if(s.host)$('size').value=size
+}
+function start(){size=+$('size').value;let image=source
+ if(mode==='Blind'){
+ let photos=['Shahrukh.Khan.jpg','ShahrukhKhan.jpg']
+ image=lastPhoto?photos.find(x=>x!==lastPhoto):photos[Math.floor(Math.random()*2)];lastPhoto=image
+ }
+ call('start',{pic:image,n:size,mode})}
+function draw(){let el=$('board');if(el&&phase==='play'){let key=s.a+'-'+selected;if(el.dataset.key!==key){delete el.dataset.hint;el.dataset.key=key;el.innerHTML=pieces(s.n,s.a,pic)}}}
+function hit(e){let rect=$('board').getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*s.n/rect.width),y=Math.floor((e.clientY-rect.top)*s.n/rect.height);return x>=0&&y>=0&&x<s.n&&y<s.n?y*s.n+x:-1}
+let hintTick=0,hintBoard=''
+function soloHint(ms){
+ if(!solo||phase!=='play')return
+ let tick=Math.floor(ms/10000)
+ if(tick>hintTick){hintTick=tick;hintBoard=s.a.join()}
+ let i=s.a.findIndex((v,k)=>v!==k),j=s.a.indexOf(i)
+ let last=s.a.length-s.players[0].score===2
+ let show=last||tick>0&&tick===hintTick&&ms%10000<3000&&hintBoard===s.a.join()&&i>=0&&j>=0
+ let board=$('board'),key=show?i+'-'+j:'off'
+ if(board.dataset.hint===key)return
+ board.dataset.hint=key
+ board.querySelectorAll('[data-k]').forEach(el=>el.classList.toggle('suggested',show&&[i,j].includes(+el.dataset.k)))
+ $('hint').textContent=last?'One swap left! Swap the two highlighted pieces.':show?'Hint — swap the two highlighted pieces.':'Drag or tap two pieces to swap them. Hints appear every 10 seconds.'
+}
+function render(){
+ if(!s.players)return
+ let ms=Date.now()+offset-s.start,next=!s.start?'room':s.win?'win':ms<0?'peek':'play'
+ if(next!==phase){
+ if($('cam').open)stopCam();phase=next;hintTick=0;hintBoard="";selected=down=-1
+ if(next==='room'){if(s.round&&s.host){modes(true);return}lobby()}
+ else{
+ app.innerHTML='<div class="board" id="board"></div><div class="panel"><div class="muted">ROUND '+s.round+' · '+(solo?'SOLO':code)+'</div><h2 id="title"></h2><strong id="clock"></strong><p id="hint"></p><div id="list"></div>'+(s.host?'<button class="yellow" id="next">'+(s.win?'Next round →':'End round')+'</button>':'')+'<button class="plain" onclick="leave()">Exit game</button></div>'
+ if(s.host)$('next').onclick=()=>{if(s.win||confirm('End this round?'))call('next')}
+ $('title').textContent=s.win?solo?'Puzzle solved!':s.win.name+' wins!':next==='peek'?s.mode==='Blind'?'Get ready':'Memorise it!':s.mode
+ $('hint').hidden=solo&&!!s.win
+ $('hint').textContent=solo&&s.win?'':s.win?s.host?'Ready for another?':'Waiting for the next round…':next==='peek'?'The pieces will shuffle shortly.':'Drag or tap two pieces to swap them.'
+ let el=$('board')
+ if(next!=='play')el.innerHTML=next==='peek'&&s.mode==='Blind'?'<div style="aspect-ratio:1;background:#ffda53"></div>':'<img style="display:block;width:100%;aspect-ratio:1;object-fit:cover" src="'+pic+'">'
+ else{
+ el.onpointercancel=()=>{down=-1};el.onpointerdown=e=>{if(!e.isPrimary)return;down=hit(e);el.setPointerCapture(e.pointerId)}
+ el.onpointerup=e=>{if(!e.isPrimary||down<0)return;let k=hit(e),a=k===down?selected:down;down=-1;if(k<0)return;if(a>=0&&k!==a){selected=-1;[s.a[a],s.a[k]]=[s.a[k],s.a[a]];if(solo)localGame('swap');else{queue.push({i:a,j:k});flush()}}else selected=k===selected?-1:k;draw()}
+ }
+ }}
+ if(s.start){draw();soloHint(ms);$('clock').textContent=phase==='peek'?Math.ceil(-ms/1000)+' s':((s.win?.time??ms)/1000).toFixed(1)+' s   ·   '+s.moves+' moves'}
+ let list=s.players.slice().sort((a,b)=>b.wins-a.wins).map(p=>p.name+(p.host&&!solo?' ★':'')+'   ·   '+p.wins+' wins'+(s.start?'   ·   '+p.score+'/'+s.a.length:'')).join('\n')
+ if(!$('list'))return
+ $('list').style.whiteSpace='pre-line';$('list').textContent=list
+}
+setInterval(()=>{if(s.start)render()},100)
+setInterval(()=>{if(code&&s.players&&!solo&&!pending)call('get')},1100)
+</script>
