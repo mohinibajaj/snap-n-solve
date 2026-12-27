@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title:"Snapuzzle", description:"Turn photos into multiplayer jigsaw races."
+  title:"snaPuzzle", description:"Turn photos into multiplayer jigsaw races."
 };
 
 export default function RootLayout({
